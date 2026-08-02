@@ -26,7 +26,7 @@ metadata:
 - **NEVER** pass both `work_schedule` and `parent_task` to `add_task`. These are mutually exclusive.
 - **NEVER** create cyclical sequence relationships. `cascade_schedule` will recurse infinitely.
 - **ALWAYS** call `cascade_schedule` after modifying task durations or sequences. Dates do NOT propagate automatically.
-- **ALWAYS** pass `products` as a **list** in v0.8+ relationship functions (e.g., `assign_process`).
+- **ALWAYS** pass `products` as a **list** in v0.8+ assignment functions that take one (`spatial.assign_container`, `group.assign_group`, `aggregate.assign_object`). `sequence.assign_process` and `sequence.assign_product` take a single `related_object`, **not** a list.
 - **NEVER** forget to create a project bootstrap (IfcProject, units, contexts) before creating schedules.
 
 ### Version Differences: IFC2X3 vs IFC4+
@@ -235,13 +235,18 @@ wall = ifcopenshell.api.run("root.create_entity", model,
 slab = ifcopenshell.api.run("root.create_entity", model,
     ifc_class="IfcSlab", name="Ground Floor Slab")
 
-# Link products as outputs of tasks (IfcRelAssignsToProcess)
-ifcopenshell.api.run("sequence.assign_process", model,
-    relating_process=pour,
-    related_object=slab)
-ifcopenshell.api.run("sequence.assign_process", model,
-    relating_process=formwork,
-    related_object=wall)
+# Link products as OUTPUTS of tasks (IfcRelAssignsToProduct)
+# The task constructs the product, so the product is the task's output.
+ifcopenshell.api.run("sequence.assign_product", model,
+    relating_product=slab,
+    related_object=pour)
+ifcopenshell.api.run("sequence.assign_product", model,
+    relating_product=wall,
+    related_object=formwork)
+
+# Products a task CONSUMES (demolition, rework) are inputs instead:
+# ifcopenshell.api.run("sequence.assign_process", model,
+#     relating_process=demolition_task, related_object=old_wall)
 
 # Query: which products does a task build?
 # Use ifcopenshell.util.sequence.get_task_outputs(task)

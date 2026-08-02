@@ -353,7 +353,7 @@ ifcopenshell.api.run("sequence.assign_process", file,
 ) -> IfcRelAssignsToProcess
 ```
 
-Links an object (product or resource) as an input to a task. Creates an `IfcRelAssignsToProcess` relationship. Use for 4D BIM task-to-product linking.
+Links an object (product or resource) as an **input**, control or resource of a task. Creates an `IfcRelAssignsToProcess` relationship. Use for products the task *consumes* — demolition, rework — not for products it builds; for those see `assign_product`.
 
 ### unassign_process
 

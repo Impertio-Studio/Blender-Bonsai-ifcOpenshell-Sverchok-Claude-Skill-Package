@@ -245,21 +245,21 @@ ifcopenshell.api.run("sequence.assign_sequence", model,
     relating_process=task_gf_walls, related_process=task_ff_slab)
 
 # --- 4D BIM: Link tasks to products ---
-# GF slab is built by task_gf_slab
-ifcopenshell.api.run("sequence.assign_process", model,
-    relating_process=task_gf_slab,
-    related_object=gf_slab)
+# GF slab is built by task_gf_slab -> it is that task's OUTPUT
+ifcopenshell.api.run("sequence.assign_product", model,
+    relating_product=gf_slab,
+    related_object=task_gf_slab)
 
 # All GF walls are built by task_gf_walls
 for wall in gf_walls:
-    ifcopenshell.api.run("sequence.assign_process", model,
-        relating_process=task_gf_walls,
-        related_object=wall)
+    ifcopenshell.api.run("sequence.assign_product", model,
+        relating_product=wall,
+        related_object=task_gf_walls)
 
 # 1F slab is built by task_ff_slab
-ifcopenshell.api.run("sequence.assign_process", model,
-    relating_process=task_ff_slab,
-    related_object=ff_slab)
+ifcopenshell.api.run("sequence.assign_product", model,
+    relating_product=ff_slab,
+    related_object=task_ff_slab)
 
 # Cascade and save
 ifcopenshell.api.run("sequence.cascade_schedule", model, task=task_gf_slab)

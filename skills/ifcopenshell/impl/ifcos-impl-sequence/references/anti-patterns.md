@@ -310,27 +310,51 @@ Every valid IFC file requires an `IfcProject` with assigned units. `IfcWorkSched
 
 ```python
 # Intent: Wall is BUILT BY the construction task
-# BAD: Using assign_product with wrong direction
-ifcopenshell.api.run("sequence.assign_product", model,
-    relating_product=wall,
-    related_object=task)
-# This says: "wall controls task" — semantically wrong for 4D BIM
+# BAD: assign_process creates an INPUT relationship — the task operates on the wall
+ifcopenshell.api.run("sequence.assign_process", model,
+    relating_process=task,
+    related_object=wall)
+# Creates IfcRelAssignsToProcess. get_task_outputs(task) now returns nothing,
+# and the wall is treated as an input rather than a constructed output.
 ```
 
 ### CORRECT
 
 ```python
-# For 4D BIM: "task constructs/modifies product"
-# Use assign_process to link products as inputs/outputs of tasks
+# For a task that CONSTRUCTS or INSTALLS a product, the product is an OUTPUT
+ifcopenshell.api.run("sequence.assign_product", model,
+    relating_product=wall,
+    related_object=task)
+# Creates IfcRelAssignsToProduct — what get_task_outputs() reads
+
+# assign_process is for INPUTS: products the task operates on or consumes
+demolition = ifcopenshell.api.run("sequence.add_task", model,
+    work_schedule=schedule, name="Demolish", predefined_type="DEMOLITION")
 ifcopenshell.api.run("sequence.assign_process", model,
-    relating_process=task,
+    relating_process=demolition,
     related_object=wall)
-# Creates IfcRelAssignsToProcess — the standard 4D BIM pattern
 ```
 
 ### Why
 
-For 4D BIM visualization, the standard relationship is `IfcRelAssignsToProcess` (task operates on product). `assign_product` creates `IfcRelAssignsToProduct` which has a different semantic meaning (product is the output/deliverable). Most 4D tools expect `IfcRelAssignsToProcess`.
+IFC models processes with the ICOM paradigm — Inputs, Controls, Outputs,
+Mechanisms. A product that a task **creates** is an Output
+(`IfcRelAssignsToProduct`); a product it **operates on or consumes** is an Input
+(`IfcRelAssignsToProcess`).
+
+The schema names the inverse attributes accordingly: `IfcTask.OperatesOn` points
+at `IfcRelAssignsToProcess`, and `IfcProduct.ReferencedBy` points at
+`IfcRelAssignsToProduct`. `ifcopenshell.util.sequence` follows that split —
+`get_task_outputs()` reads `IfcRelAssignsToProduct`, `get_task_inputs()` reads
+`OperatesOn` — as do the Inputs/Outputs panels in Bonsai's sequencing UI.
+
+**ALWAYS** use `assign_product` when a construction or installation task creates
+that product as an output. **NEVER** use `assign_process` to represent that
+output: the task will otherwise have zero outputs.
+
+(Note: `assign_product` does not express control. Control is
+`IfcRelAssignsToControl`, a separate relationship used for cost items and
+similar.)
 
 ---
 
